@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaShop Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav">
+      <a class="brand" href="index.html">NovaShop Admin</a>
+      <nav class="nav-links">
+        <a href="index.html">Storefront</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="info-block">
+      <h2>Admin Access</h2>
+      <form id="admin-login-form" class="checkout-form">
+        <label>
+          Admin Email
+          <input id="admin-email" type="email" required />
+        </label>
+        <label>
+          Admin Password
+          <input id="admin-password" type="password" required />
+        </label>
+        <button type="submit" class="place-order">Unlock Dashboard</button>
+      </form>
+      <p id="admin-login-message" class="coupon-message"></p>
+      <p class="coupon-message">Default: admin@novashop.com / admin123</p>
+    </section>
+
+    <section id="admin-dashboard" class="hidden">
+      <section class="info-block">
+        <h3>Add Product</h3>
+        <form id="add-product-form" class="checkout-form" enctype="multipart/form-data">
+          <label>Product Name <input name="name" required /></label>
+          <label>Category <input name="category" required /></label>
+          <label>Price <input name="price" type="number" step="0.01" required /></label>
+          <label>Stock <input name="stock" type="number" required /></label>
+          <label>Icon <input name="icon" value="🛍️" /></label>
+          <label>Product Image <input type="file" name="productImage" accept="image/*" /></label>
+          <label>Rating <input name="rating" type="number" step="0.1" min="1" max="5" value="4.0" /></label>
+          <label>Description <textarea name="description" rows="3"></textarea></label>
+          <button type="submit" class="place-order">Create Product</button>
+        </form>
+        <p id="product-message" class="coupon-message"></p>
+      </section>
+
+      <section class="info-block">
+        <h3>Product List</h3>
+        <div id="admin-products" class="reviews-list"></div>
+      </section>
+
+      <section class="info-block">
+        <h3>Orders</h3>
+        <div id="admin-orders" class="reviews-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>

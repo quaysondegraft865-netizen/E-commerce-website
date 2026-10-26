@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaShop | Modern E-commerce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav">
+      <a class="brand" href="#">NovaShop</a>
+      <nav class="nav-links">
+        <a href="#products">Products</a>
+        <a href="#wishlist">Wishlist</a>
+        <a href="#reviews">Reviews</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+      <div class="nav-actions">
+        <span id="auth-status" class="auth-status">Guest</span>
+        <button id="open-auth-modal" class="wishlist-button" aria-label="Sign in or register">Sign In</button>
+        <button id="logout-btn" class="wishlist-button hidden" aria-label="Log out">Logout</button>
+        <button id="theme-toggle" class="theme-button" aria-label="Toggle dark mode">Dark</button>
+        <button id="wishlist-toggle" class="wishlist-button" aria-label="Wishlist items">
+          Wishlist <span id="wishlist-count">0</span>
+        </button>
+        <button id="cart-toggle" class="cart-button" aria-label="Open cart">
+          Cart <span id="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-content">
+        <div>
+          <p class="eyebrow">New Season, New Deals</p>
+          <h1>Shop smarter with products you will love.</h1>
+          <p class="hero-text">
+            Discover curated essentials with fast checkout, secure payments,
+            and simple delivery.
+          </p>
+          <a class="cta" href="#products">Start Shopping</a>
+        </div>
+        <div class="hero-card">
+          <h2>Today&apos;s Offer</h2>
+          <p>Get <strong>20% off</strong> your first order with code:</p>
+          <p class="promo">WELCOME20</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls container">
+      <h2 id="products">Featured Products</h2>
+      <div class="filters">
+        <label for="search-input">Search</label>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search products..."
+          aria-label="Search products"
+        />
+        <label for="category-filter">Category</label>
+        <select id="category-filter">
+          <option value="all">All</option>
+          <option value="electronics">Electronics</option>
+          <option value="fashion">Fashion</option>
+          <option value="home">Home</option>
+        </select>
+        <label for="sort-filter">Sort</label>
+        <select id="sort-filter">
+          <option value="popular">Most Popular</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="rating-desc">Top Rated</option>
+        </select>
+        <label for="min-price">Min Price</label>
+        <input id="min-price" type="number" min="0" placeholder="0" />
+        <label for="max-price">Max Price</label>
+        <input id="max-price" type="number" min="0" placeholder="500" />
+        <label for="wishlist-only">
+          <input id="wishlist-only" type="checkbox" />
+          Wishlist only
+        </label>
+        <button id="clear-filters" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section class="container">
+      <div id="product-grid" class="product-grid"></div>
+    </section>
+
+    <section id="wishlist" class="container info-block">
+      <h3>Your Wishlist</h3>
+      <div id="wishlist-grid" class="wishlist-grid"></div>
+    </section>
+
+    <section id="reviews" class="container info-block">
+      <h3>Customer Reviews</h3>
+      <p id="reviews-summary"></p>
+      <div id="reviews-list" class="reviews-list"></div>
+      <form id="review-form" class="checkout-form">
+        <label>
+          Your Name
+          <input type="text" name="reviewer" required />
+        </label>
+        <label>
+          Rating (1-5)
+          <input type="number" name="rating" min="1" max="5" required />
+        </label>
+        <label>
+          Comment
+          <textarea name="comment" rows="3" required></textarea>
+        </label>
+        <button type="submit" class="place-order">Submit Review</button>
+      </form>
+    </section>
+
+    <section id="customers" class="container info-block">
+      <h3>Happy Customers</h3>
+      <div id="customers-grid" class="customers-grid"></div>
+    </section>
+
+    <section id="about" class="container info-block">
+      <h3>Why NovaShop?</h3>
+      <p>
+        We blend quality products with great customer support. From electronics
+        to home essentials, every item is selected for performance and value.
+      </p>
+    </section>
+  </main>
+
+  <aside id="cart-panel" class="cart-panel" aria-hidden="true">
+    <div class="cart-header">
+      <h3>Your Cart</h3>
+      <button id="close-cart" aria-label="Close cart">&times;</button>
+    </div>
+    <div id="cart-items" class="cart-items"></div>
+    <div class="cart-footer">
+      <div class="coupon-row">
+        <input id="coupon-code" type="text" placeholder="Coupon code" />
+        <button id="apply-coupon" type="button">Apply</button>
+      </div>
+      <p>Subtotal: <strong id="cart-subtotal">$0.00</strong></p>
+      <p>Discount: <strong id="cart-discount">-$0.00</strong></p>
+      <p>Total: <strong id="cart-total">$0.00</strong></p>
+      <p id="coupon-message" class="coupon-message"></p>
+      <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
+    </div>
+  </aside>
+
+  <section id="quick-view-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Product Details</h3>
+        <button id="close-quick-view" aria-label="Close product details">&times;</button>
+      </div>
+      <div id="quick-view-content"></div>
+    </div>
+  </section>
+
+  <section id="checkout-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Checkout</h3>
+        <button id="close-modal" aria-label="Close checkout">&times;</button>
+      </div>
+      <div id="checkout-customer" class="checkout-customer"></div>
+      <div id="checkout-summary" class="checkout-summary"></div>
+      <form id="checkout-form" class="checkout-form">
+        <label>
+          Full Name
+          <input type="text" name="name" required />
+        </label>
+        <label>
+          Email
+          <input type="email" name="email" required />
+        </label>
+        <label>
+          Address
+          <textarea name="address" rows="3" required></textarea>
+        </label>
+        <button type="submit" class="place-order">Place Order</button>
+      </form>
+      <p id="order-message" class="order-message"></p>
+    </div>
+  </section>
+
+  <section id="auth-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="auth-title">Sign In</h3>
+        <button id="close-auth-modal" aria-label="Close auth modal">&times;</button>
+      </div>
+      <form id="auth-form" class="checkout-form">
+        <label>
+          Full Name
+          <input id="auth-name" type="text" name="name" />
+        </label>
+        <label>
+          Email
+          <input id="auth-email" type="email" name="email" required />
+        </label>
+        <label>
+          Password
+          <input id="auth-password" type="password" name="password" required />
+        </label>
+        <button type="submit" class="place-order">Continue</button>
+      </form>
+      <p id="auth-message" class="coupon-message"></p>
+      <button id="switch-auth-mode" class="view-btn" type="button">Create account instead</button>
+    </div>
+  </section>
+
+  <footer id="contact" class="footer">
+    <div class="container">
+      <p>&copy; 2026 NovaShop. Built for modern online shopping.</p>
+    </div>
+  </footer>
+
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
