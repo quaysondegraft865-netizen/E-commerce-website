@@ -24,7 +24,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { formatShsForm } from '../data/learningAreas';
+import { formatShsForm, getPrevLevel } from '../data/learningAreas';
 import { STUDENT_PASSPORT_PHOTO } from '../data/seedData';
 import {
   Announcement,
@@ -466,8 +466,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </tr>
                 <tr>
                   <td className="py-1 pr-2 font-medium">
-                    {student.level > 100
-                      ? formatShsForm(student.level - 100)
+                    {student.level > 1 && student.level !== 100
+                      ? formatShsForm(getPrevLevel(student.level))
                       : 'Admission'}
                   </td>
                   <td className="py-1 px-1.5">Yes</td>

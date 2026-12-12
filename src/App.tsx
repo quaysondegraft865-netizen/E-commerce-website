@@ -16,7 +16,13 @@ import {
   INITIAL_PORTAL_CONFIG,
   STUDENT_PASSPORT_PHOTO,
 } from './data/seedData';
-import { formatShsForm } from './data/learningAreas';
+import {
+  formatShsForm,
+  getGraduationLevelForSchoolType,
+  getNextLevel,
+  getPrevLevel,
+  isBasicSchoolType,
+} from './data/learningAreas';
 import { buildShsClassStudents } from './data/shsClassesRoster';
 import {
   INITIAL_ADMISSIONS,
@@ -848,10 +854,18 @@ function MainPortalApp() {
       ? requestedAccess
       : generateSchoolAccessCode(cleanCode || 'SHS', existingCodes);
     const now = new Date().toISOString();
-    const progCode = payload.schoolType === 'Girls SHS' ? 'BUS1' : 'GSC1';
+    const progCode = isBasicSchoolType(payload.schoolType)
+      ? payload.schoolType === 'Kindergarten (KG)'
+        ? 'KG1'
+        : payload.schoolType === 'Junior High School (JHS)'
+        ? 'JHS1'
+        : 'BSC1'
+      : payload.schoolType === 'Girls SHS'
+      ? 'BUS1'
+      : 'GSC1';
     const newTenant: SchoolTenant = {
       id: uniqueId,
-      code: cleanCode || 'SHS',
+      code: cleanCode || (isBasicSchoolType(payload.schoolType) ? 'BSC' : 'SHS'),
       accessCode: generatedAccessCode,
       accessCodeUpdatedAt: now,
       name: payload.name.trim(),
@@ -2479,6 +2493,16 @@ function MainPortalApp() {
     toLevel: number
   ): string | undefined => {
     if (!className) return className;
+    if (toLevel < 100) {
+      const targetForm = formatShsForm(toLevel).toUpperCase();
+      if (/^(KG\s*[12]|BASIC\s*[1-6]|JHS\s*[1-3])/i.test(className)) {
+        return className.replace(
+          /^(KG\s*[12]|BASIC\s*[1-6]|JHS\s*[1-3])/i,
+          targetForm
+        );
+      }
+      return `${targetForm} A`;
+    }
     const targetPrefix = toLevel === 100 ? '1 ' : toLevel === 200 ? '2 ' : '3 ';
     if (/^[123]\s+/.test(className)) {
       return className.replace(/^[123]\s+/, targetPrefix);
@@ -2500,6 +2524,8 @@ function MainPortalApp() {
     const gradCohort = payload.alumniYear?.trim() || '2026';
     const activeYr =
       payload.academicYear?.trim() || store.portalConfig.activeAcademicYear;
+    const schoolType = activeSchool.schoolType;
+    const gradLevel = getGraduationLevelForSchoolType(schoolType);
 
     setStore((prev) => {
       const affected = prev.students.filter((s) => idSet.has(s.studentId));
@@ -2510,15 +2536,16 @@ function MainPortalApp() {
       if (payload.action === 'graduate') {
         toLabel = `Alumni (${gradCohort})`;
       } else if (payload.action === 'promote') {
+        const nextSample = getNextLevel(sampleFromLevel, schoolType);
         toLabel =
-          sampleFromLevel >= 300
+          nextSample === null || sampleFromLevel >= gradLevel
             ? `Alumni (${gradCohort})`
-            : formatShsForm(sampleFromLevel + 100);
+            : formatShsForm(nextSample);
       } else if (payload.action === 'revert') {
         toLabel =
           affected[0].isAlumni || !affected[0].inSchool
-            ? 'Form 3 (Restored)'
-            : formatShsForm(Math.max(100, sampleFromLevel - 100));
+            ? `${formatShsForm(gradLevel)} (Restored)`
+            : formatShsForm(getPrevLevel(sampleFromLevel, schoolType));
       } else if (payload.action === 'retain') {
         toLabel = `${formatShsForm(sampleFromLevel)} (Retained)`;
       }
@@ -2528,9 +2555,10 @@ function MainPortalApp() {
         if (payload.action === 'retain') {
           return { ...s, promotedAt: now, updatedAt: now };
         }
+        const nextLevel = getNextLevel(s.level, schoolType);
         if (
           payload.action === 'graduate' ||
-          (payload.action === 'promote' && s.level >= 300)
+          (payload.action === 'promote' && (nextLevel === null || s.level >= gradLevel))
         ) {
           return {
             ...s,
@@ -2543,8 +2571,7 @@ function MainPortalApp() {
             updatedAt: now,
           };
         }
-        if (payload.action === 'promote') {
-          const nextLevel = Math.min(300, s.level + 100);
+        if (payload.action === 'promote' && nextLevel !== null) {
           return {
             ...s,
             level: nextLevel,
@@ -2559,13 +2586,13 @@ function MainPortalApp() {
         if (s.isAlumni || !s.inSchool) {
           return {
             ...s,
-            level: 300,
+            level: gradLevel,
             inSchool: true,
             isAlumni: false,
             updatedAt: now,
           };
         }
-        const prevLevel = Math.max(100, s.level - 100);
+        const prevLevel = getPrevLevel(s.level, schoolType);
         return {
           ...s,
           level: prevLevel,

@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Edit2, Printer, X } from 'lucide-react';
 import { Course, StaffMember } from '../types';
-import { formatShsForm } from '../data/learningAreas';
+import { formatShsForm, getLevelsForSchoolType } from '../data/learningAreas';
 
 interface TimetableManagerPanelProps {
   courses: Course[];
   staff: StaffMember[];
   activeAcademicYear: string;
   activeSemester: number;
+  schoolType?: string;
   onUpdateCourseSchedule: (
     courseId: string,
     updates: Partial<
@@ -39,10 +40,12 @@ export const TimetableManagerPanel: React.FC<TimetableManagerPanelProps> = ({
   staff,
   activeAcademicYear,
   activeSemester,
+  schoolType,
   onUpdateCourseSchedule,
 }) => {
+  const schoolLevels = useMemo(() => getLevelsForSchoolType(schoolType), [schoolType]);
   const [mode, setMode] = useState<'class' | 'exam'>('class');
-  const [levelFilter, setLevelFilter] = useState<number>(100);
+  const [levelFilter, setLevelFilter] = useState<number>(() => schoolLevels[0] ?? 100);
   const [editing, setEditing] = useState<Course | null>(null);
   const [draft, setDraft] = useState({
     scheduleDay: 'Monday',
@@ -178,13 +181,13 @@ export const TimetableManagerPanel: React.FC<TimetableManagerPanelProps> = ({
             Examination Schedule
           </button>
         </div>
-        <div className="inline-flex bg-[#EEF2EF] p-0.5 rounded-[4px] text-xs">
-          {[100, 200, 300].map((lvl) => (
+        <div className="inline-flex bg-[#EEF2EF] p-0.5 rounded-[4px] text-xs overflow-x-auto max-w-full">
+          {schoolLevels.map((lvl) => (
             <button
               key={lvl}
               type="button"
               onClick={() => setLevelFilter(lvl)}
-              className={`px-3.5 py-1.5 rounded-[3px] font-medium cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[3px] font-medium cursor-pointer whitespace-nowrap ${
                 levelFilter === lvl ? 'bg-[#134229] text-white' : 'text-[#56665D]'
               }`}
             >

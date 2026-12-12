@@ -32,6 +32,13 @@ import {
   INITIAL_PORTAL_CONFIG,
   STUDENT_PASSPORT_PHOTO,
 } from '../data/seedData';
+import {
+  formatShsForm,
+  getLevelsForSchoolType,
+  getStageLabel,
+  getSubjectsForBasicLevel,
+  isBasicSchoolType,
+} from '../data/learningAreas';
 import { SEEDED_CREDENTIAL_HASHES } from './credentials';
 
 export const DEFAULT_SCHOOL_ID = 'nats';
@@ -298,6 +305,32 @@ export const INITIAL_SCHOOL_TENANTS: SchoolTenant[] = [
     createdAt: '2026-03-04T10:30:00.000Z',
     updatedAt: '2026-12-10T08:00:00.000Z',
   },
+  {
+    id: 'dmbs',
+    code: 'DMBS',
+    accessCode: 'DMBS-5B8K-2J9R',
+    accessCodeUpdatedAt: '2026-12-10T08:00:00.000Z',
+    name: 'De-graft Model Basic School (KG–JHS)',
+    shortName: 'DE-GRAFT MODEL BASIC',
+    slug: 'dmbs',
+    region: 'Western Region',
+    town: 'Takoradi',
+    schoolType: 'KG - JHS (Basic School)',
+    motto: 'Foundations for Excellence',
+    primaryColor: '#0F4C5C',
+    accentColor: '#E3B23C',
+    adminEmail: 'admin@dmbs.edu.gh',
+    phone: '0312-088-240',
+    plan: 'standard',
+    status: 'active',
+    maxStudents: 1500,
+    databaseNamespace: 'schools/dmbs',
+    defaultStudentId: 'DMBS/JHS3/25/001',
+    defaultTeacherId: 'DMBS/FAC/CS/014',
+    defaultAdminId: 'DMBS/REG/ADM/001',
+    createdAt: '2026-05-10T08:00:00.000Z',
+    updatedAt: '2026-12-10T08:00:00.000Z',
+  },
 ];
 
 export function buildTenantSeedState(
@@ -451,6 +484,236 @@ export function buildTenantSeedState(
       stpRecords: [],
       promotions: [],
       staff: [],
+      admissions: [],
+      houses: [],
+      exeats: [],
+      libraryBooks: [],
+      libraryLoans: [],
+      disciplineRecords: [],
+      assignments: [],
+      assignmentSubmissions: [],
+    };
+  }
+
+  // Starter Basic School (KG - Primary - JHS) template scoped to this school
+  if (isBasicSchoolType(tenant.schoolType)) {
+    const basicLevels = getLevelsForSchoolType(tenant.schoolType);
+    const pupilNamePool: {
+      name: string;
+      gender: 'MALE' | 'FEMALE';
+      guardian: string;
+      phone: string;
+    }[] = [
+      { name: 'QUAYSON, EMMANUEL KWESI', gender: 'MALE', guardian: 'Mr. Stephen Quayson', phone: '0244-512-101' },
+      { name: 'MENSAH, ABIGAIL AFUA', gender: 'FEMALE', guardian: 'Mrs. Grace Mensah', phone: '0543-618-202' },
+      { name: 'BOATENG, DANIEL KOFI', gender: 'MALE', guardian: 'Mr. Samuel Boateng', phone: '0208-721-303' },
+      { name: 'OSEI, AKOSUA SERWAA', gender: 'FEMALE', guardian: 'Mrs. Vida Osei', phone: '0552-834-404' },
+      { name: 'AMOAH, CALEB YAW', gender: 'MALE', guardian: 'Mr. Isaac Amoah', phone: '0249-945-505' },
+      { name: 'TETTEH, PRISCILLA AMA', gender: 'FEMALE', guardian: 'Mrs. Beatrice Tetteh', phone: '0277-312-606' },
+      { name: 'APPIAH, JOSHUA KWAME', gender: 'MALE', guardian: 'Mr. Peter Appiah', phone: '0241-423-707' },
+      { name: 'DARKO, HANNAH EFUA', gender: 'FEMALE', guardian: 'Mrs. Lydia Darko', phone: '0547-534-808' },
+      { name: 'KODJO, NATHANIEL', gender: 'MALE', guardian: 'Mr. Francis Kodjo', phone: '0205-645-909' },
+      { name: 'GYAMFI, MIRIAM', gender: 'FEMALE', guardian: 'Mrs. Esther Gyamfi', phone: '0558-756-010' },
+      { name: 'BONSRAH, MICHAEL', gender: 'MALE', guardian: 'Mr. Eric Bonsrah', phone: '0246-867-111' },
+    ];
+
+    const basicStudents: StudentProfile[] = basicLevels.map((lvl, idx) => {
+      const entry = pupilNamePool[idx % pupilNamePool.length];
+      const formLabel = formatShsForm(lvl);
+      const className = `${formLabel.toUpperCase()} A`;
+      const stage = getStageLabel(lvl);
+      const indexNumber =
+        idx === 0
+          ? primaryStudentIndex
+          : `${code}/${stage.toUpperCase()}/25/${String(idx + 1).padStart(3, '0')}`;
+      const studentId = indexNumber.replace(/\//g, '-');
+      const birthYear = lvl <= 2 ? 2021 : lvl <= 30 ? 2018 : lvl <= 60 ? 2015 : 2012;
+      return {
+        studentId,
+        ownerUid: idx === 0 ? `${tenant.id}-student-uid` : `${tenant.id}-stu-${idx + 1}`,
+        indexNumber,
+        name: entry.name,
+        gender: entry.gender,
+        certificate: stage === 'JHS' ? 'BECE (NaCCA)' : 'NaCCA Basic',
+        programme: stage === 'KG' ? 'EARLY CHILDHOOD' : stage === 'Primary' ? 'PRIMARY BASIC' : 'JHS BASIC',
+        session: 'REGULAR',
+        dob: `${birthYear}-0${(idx % 9) + 1}-15`,
+        level: lvl,
+        className,
+        inSchool: true,
+        residency: 'day',
+        guardianName: entry.guardian,
+        guardianPhone: entry.phone,
+        track: 'Single',
+        photoUrl: STUDENT_PASSPORT_PHOTO,
+        updatedAt: now,
+      };
+    });
+
+    // Mount authentic NaCCA subjects for each level in this Basic School
+    const basicCourses = basicLevels.flatMap((lvl) => {
+      const subjects = getSubjectsForBasicLevel(lvl);
+      const stage = getStageLabel(lvl).toUpperCase();
+      return subjects.slice(0, lvl <= 2 ? 5 : 7).map((subject, sIdx) => {
+        const subCode = subject
+          .replace(/[^A-Za-z]/g, '')
+          .slice(0, 4)
+          .toUpperCase();
+        return {
+          id: `${tenant.id}_crs_${lvl}_${sIdx}`,
+          code: `${stage}${lvl}-${subCode}`,
+          title: subject.toUpperCase(),
+          credits: 2,
+          level: lvl,
+          semester: 1,
+          lecturerUid: `${tenant.id}-teacher-uid`,
+          lecturerName: lvl <= 2 ? 'Ms. Grace Mensah' : lvl <= 60 ? 'Mr. Daniel Owusu' : 'Mr. Kwame Asante',
+          scheduleDay: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][sIdx % 5],
+          scheduleTime: sIdx % 2 === 0 ? '08:00 AM – 09:00 AM' : '10:30 AM – 11:30 AM',
+          venue: `${formatShsForm(lvl)} Block`,
+          isMounted: true,
+          mountedAcademicYear: '2025/2026',
+          subjectCategory: 'core' as const,
+          updatedAt: now,
+        };
+      });
+    });
+
+    const leadPupil = basicStudents[0];
+    const leadCourses = basicCourses.filter((c) => c.level === leadPupil.level);
+    const basicEnrollments: Enrollment[] = leadCourses.map((c, idx) => {
+      const caScore = 24 + ((idx * 3) % 14);
+      const examScore = 44 + ((idx * 5) % 15);
+      const total = Math.min(100, caScore + examScore);
+      const gradeInfo = calculateGradeInfo(total);
+      return {
+        id: `${tenant.id}_enr_${idx}`,
+        studentId: leadPupil.studentId,
+        studentUid: leadPupil.ownerUid,
+        studentName: leadPupil.name,
+        indexNumber: leadPupil.indexNumber,
+        courseId: c.id,
+        courseCode: c.code,
+        courseTitle: c.title,
+        credits: c.credits,
+        academicYear: '2025/2026',
+        level: leadPupil.level,
+        semester: 1,
+        caScore,
+        examScore,
+        totalScore: total,
+        grade: gradeInfo.grade,
+        gradePoint: gradeInfo.gp,
+        status: 'graded',
+        updatedAt: now,
+      };
+    });
+
+    const basicLedger: LedgerEntry[] = [
+      {
+        id: `${tenant.id}_led_01`,
+        studentId: leadPupil.studentId,
+        studentUid: leadPupil.ownerUid,
+        date: '2025-09-12',
+        level: formatShsForm(leadPupil.level),
+        type: 'Term 1 Tuition & PTA Levy',
+        fees: 650,
+        bill: 650,
+        payment: 0,
+        balance: 650,
+        category: 'tuition',
+      },
+      {
+        id: `${tenant.id}_led_02`,
+        studentId: leadPupil.studentId,
+        studentUid: leadPupil.ownerUid,
+        date: '2025-09-25',
+        level: formatShsForm(leadPupil.level),
+        type: 'Parent Payment (MoMo)',
+        fees: 0,
+        bill: 0,
+        payment: 500,
+        balance: 150,
+        category: 'tuition',
+      },
+    ];
+
+    const basicStaff: StaffMember[] = [
+      {
+        id: `${tenant.id}_stf_1`,
+        staffId: adminStaffId,
+        name: `Headteacher — ${tenant.shortName}`,
+        gender: 'MALE',
+        email: tenant.adminEmail || `admin@${domain}`,
+        phone: tenant.phone || '0312-000-001',
+        department: 'Administration',
+        roleTitle: 'Headteacher',
+        category: 'non-teaching',
+        qualification: 'M.Ed Educational Leadership',
+        status: 'active',
+        dateJoined: '2020-09-01',
+        salaryGrade: 'GES Level 21',
+      },
+      {
+        id: `${tenant.id}_stf_2`,
+        staffId: teacherStaffId,
+        name: 'Mr. Kwame Asante',
+        gender: 'MALE',
+        email: `teacher@${domain}`,
+        phone: '0244-111-222',
+        department: 'Basic Education',
+        roleTitle: 'Class Teacher / Form Master',
+        category: 'teaching',
+        qualification: 'B.Ed Basic Education',
+        assignedClass: `${formatShsForm(basicLevels[0]).toUpperCase()} A`,
+        status: 'active',
+        dateJoined: '2022-01-15',
+        salaryGrade: 'GES Level 16',
+      },
+    ];
+
+    const basicAnnouncements = [
+      {
+        id: `${tenant.id}_ann_1`,
+        title: `Welcome to ${tenant.name}`,
+        body: `This portal is configured for ${tenant.schoolType} (${basicLevels.map(formatShsForm).join(', ')}). Manage pupils, attendance, SBA/STP scores, terminal reports, and fees across every level.`,
+        audience: 'all' as const,
+        priority: 'academic' as const,
+        pinned: true,
+        publishedBy: 'Headteacher',
+        createdAt: now,
+      },
+    ];
+
+    return {
+      portalConfig: {
+        ...INITIAL_PORTAL_CONFIG,
+        activeAcademicYear: '2025/2026',
+        activeSemester: 1,
+        updatedBy: `seed@${domain}`,
+      },
+      students: basicStudents,
+      courses: basicCourses,
+      enrollments: basicEnrollments,
+      ledger: basicLedger,
+      liaisonSubmissions: [],
+      assessments: [],
+      ...baseSecurity,
+      announcements: basicAnnouncements,
+      attendanceRecords: [],
+      auditLogs: [
+        {
+          id: `${tenant.id}_aud_1`,
+          actor: 'Superadmin',
+          role: 'admin',
+          action: 'Basic School Provisioned',
+          details: `Created isolated KG–JHS database for ${tenant.name} (${tenant.schoolType}).`,
+          createdAt: now,
+        },
+      ],
+      stpRecords: [],
+      promotions: [],
+      staff: basicStaff,
       admissions: [],
       houses: [],
       exeats: [],

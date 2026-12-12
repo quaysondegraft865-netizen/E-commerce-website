@@ -439,7 +439,16 @@ export interface AssignmentSubmission {
 
 export type SchoolPlan = 'starter' | 'standard' | 'enterprise';
 export type SchoolStatus = 'active' | 'trial' | 'suspended';
-export type SchoolType = 'Mixed SHS/TVET' | 'Boys SHS' | 'Girls SHS' | 'Mixed SHS';
+export type SchoolType =
+  | 'Mixed SHS/TVET'
+  | 'Boys SHS'
+  | 'Girls SHS'
+  | 'Mixed SHS'
+  | 'KG - JHS (Basic School)'
+  | 'KG - Primary'
+  | 'Primary - JHS'
+  | 'Junior High School (JHS)'
+  | 'Kindergarten (KG)';
 
 export interface SchoolTenant {
   id: string;

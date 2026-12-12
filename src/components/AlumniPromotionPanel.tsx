@@ -15,7 +15,13 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { formatShsForm, LEARNING_AREAS, SHS_FORMS } from '../data/learningAreas';
+import {
+  formatShsForm,
+  getGraduationLevelForSchoolType,
+  getLevelsForSchoolType,
+  getNextLevel,
+  LEARNING_AREAS,
+} from '../data/learningAreas';
 import { STUDENT_PASSPORT_PHOTO } from '../data/seedData';
 import {
   Enrollment,
@@ -32,6 +38,7 @@ interface AlumniPromotionPanelProps {
   stpRecords: StpScoreRecord[];
   promotions: PromotionRecord[];
   portalConfig: PortalConfig;
+  schoolType?: string;
   onPromoteStudents: (payload: {
     studentIds: string[];
     action: 'promote' | 'graduate' | 'retain' | 'revert';
@@ -73,15 +80,23 @@ export const AlumniPromotionPanel: React.FC<AlumniPromotionPanelProps> = ({
   stpRecords,
   promotions,
   portalConfig,
+  schoolType,
   onPromoteStudents,
   onUpdateAlumniProfile,
   onAddAlumniRecord,
   onNotify,
 }) => {
+  const schoolLevels = useMemo(() => getLevelsForSchoolType(schoolType), [schoolType]);
+  const gradLevel = useMemo(
+    () => getGraduationLevelForSchoolType(schoolType),
+    [schoolType]
+  );
   const [activeTab, setActiveTab] = useState<'promotion' | 'alumni'>('promotion');
 
   // Promotion filters & selection
-  const [sourceForm, setSourceForm] = useState<number>(200);
+  const [sourceForm, setSourceForm] = useState<number>(
+    () => schoolLevels[Math.max(0, schoolLevels.length - 2)] ?? 200
+  );
   const [sourceClass, setSourceClass] = useState<string>('all');
   const [promoQuery, setPromoQuery] = useState('');
   const [targetCohortYear, setTargetCohortYear] = useState('2026');
@@ -224,15 +239,16 @@ export const AlumniPromotionPanel: React.FC<AlumniPromotionPanelProps> = ({
       className: sourceClass !== 'all' ? sourceClass : undefined,
     });
     if (!overrideIds) setSelectedIds([]);
+    const nextFromSource = getNextLevel(sourceForm, schoolType);
     const actionLabel =
-      action === 'graduate' || (action === 'promote' && sourceForm >= 300)
+      action === 'graduate' || (action === 'promote' && (nextFromSource === null || sourceForm >= gradLevel))
         ? `Graduated ${ids.length} student(s) to Alumni Class of ${targetCohortYear}.`
-        : action === 'promote'
+        : action === 'promote' && nextFromSource !== null
         ? `Promoted ${ids.length} student(s) from ${formatShsForm(sourceForm)} to ${formatShsForm(
-            sourceForm + 100
+            nextFromSource
           )}.`
         : action === 'revert'
-        ? `Reverted ${ids.length} student(s) back one Form level.`
+        ? `Reverted ${ids.length} student(s) back one level.`
         : `Logged retention in ${formatShsForm(sourceForm)} for ${ids.length} student(s).`;
     onNotify(actionLabel);
   };
@@ -433,7 +449,7 @@ export const AlumniPromotionPanel: React.FC<AlumniPromotionPanelProps> = ({
                   Source SHS Form
                 </label>
                 <div className="grid grid-cols-3 gap-1 bg-[#EFF3F0] p-1 rounded-[4px]">
-                  {SHS_FORMS.map((lvl) => (
+                  {schoolLevels.map((lvl) => (
                     <button
                       key={lvl}
                       type="button"
@@ -550,11 +566,11 @@ export const AlumniPromotionPanel: React.FC<AlumniPromotionPanelProps> = ({
                   type="button"
                   disabled={selectedIds.length === 0}
                   onClick={() =>
-                    handleBatchAction(sourceForm >= 300 ? 'graduate' : 'promote')
+                    handleBatchAction(sourceForm >= gradLevel ? 'graduate' : 'promote')
                   }
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#134229] hover:bg-[#0D301D] text-white rounded-[4px] cursor-pointer disabled:opacity-40 whitespace-nowrap"
                 >
-                  {sourceForm >= 300 ? (
+                  {sourceForm >= gradLevel ? (
                     <>
                       <GraduationCap className="w-3.5 h-3.5" />
                       <span>Graduate Selected to Alumni ({selectedIds.length})</span>
@@ -563,7 +579,7 @@ export const AlumniPromotionPanel: React.FC<AlumniPromotionPanelProps> = ({
                     <>
                       <ArrowRight className="w-3.5 h-3.5" />
                       <span>
-                        Promote to {formatShsForm(sourceForm + 100)} ({selectedIds.length})
+                        Promote to {formatShsForm(getNextLevel(sourceForm, schoolType) ?? gradLevel)} ({selectedIds.length})
                       </span>
                     </>
                   )}
@@ -620,10 +636,11 @@ export const AlumniPromotionPanel: React.FC<AlumniPromotionPanelProps> = ({
                       {displayedPromoCandidates.map((s) => {
                         const checked = selectedSet.has(s.studentId);
                         const avg = studentAvgMap.get(s.studentId);
+                        const nextLvl = getNextLevel(s.level, schoolType);
                         const nextDestination =
-                          s.level >= 300
+                          nextLvl === null || s.level >= gradLevel
                             ? `Alumni · Class of ${targetCohortYear}`
-                            : formatShsForm(s.level + 100);
+                            : formatShsForm(nextLvl);
                         return (
                           <tr
                             key={s.studentId}
@@ -672,13 +689,13 @@ export const AlumniPromotionPanel: React.FC<AlumniPromotionPanelProps> = ({
                                 type="button"
                                 onClick={() =>
                                   handleBatchAction(
-                                    s.level >= 300 ? 'graduate' : 'promote',
+                                    s.level >= gradLevel ? 'graduate' : 'promote',
                                     [s.studentId]
                                   )
                                 }
                                 className="px-2.5 py-1 text-xs font-semibold text-[#134229] bg-[#EAF2EC] hover:bg-[#DCE9E0] rounded-[3px] cursor-pointer"
                               >
-                                {s.level >= 300 ? 'Graduate' : 'Promote'}
+                                {s.level >= gradLevel ? 'Graduate' : 'Promote'}
                               </button>
                             </td>
                           </tr>

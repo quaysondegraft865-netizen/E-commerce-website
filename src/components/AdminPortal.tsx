@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -46,7 +46,12 @@ import {
   calculateGradeInfo,
   STUDENT_PASSPORT_PHOTO,
 } from '../data/seedData';
-import { formatShsForm, LEARNING_AREAS, SHS_FORMS } from '../data/learningAreas';
+import {
+  formatShsForm,
+  getLevelsForSchoolType,
+  isBasicSchoolType,
+  LEARNING_AREAS,
+} from '../data/learningAreas';
 import { SHS_CLASS_NAMES, SHS_CLASSES } from '../data/shsClassesRoster';
 import {
   AdmissionApplication,
@@ -854,7 +859,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const alumniStudentsCount = students.filter(
     (s) => s.isAlumni || !s.inSchool
   ).length;
-  const levelDistribution = SHS_FORMS.map((lvl) => ({
+  const schoolLevels = useMemo(
+    () => getLevelsForSchoolType(school?.schoolType),
+    [school?.schoolType]
+  );
+  const schoolClassNames = useMemo(() => {
+    if (isBasicSchoolType(school?.schoolType)) {
+      const fromStudents = students
+        .map((s) => s.className)
+        .filter((c): c is string => Boolean(c));
+      const defaults = schoolLevels.map((lvl) => `${formatShsForm(lvl).toUpperCase()} A`);
+      return Array.from(new Set([...defaults, ...fromStudents])).sort();
+    }
+    return SHS_CLASS_NAMES;
+  }, [school?.schoolType, schoolLevels, students]);
+
+  const levelDistribution = schoolLevels.map((lvl) => ({
     level: lvl,
     count: students.filter((s) => s.level === lvl && s.inSchool && !s.isAlumni)
       .length,
@@ -1693,7 +1713,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       }}
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-[3px] bg-white"
                     >
-                      {SHS_FORMS.map((lvl) => (
+                      {schoolLevels.map((lvl) => (
                         <option key={lvl} value={lvl}>
                           {formatShsForm(lvl)}
                         </option>
@@ -1889,16 +1909,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-[4px] bg-white"
                     >
                       <option value="all">
-                        All {SHS_CLASS_NAMES.length} Classes ({students.length})
+                        All {schoolClassNames.length} Classes ({students.length})
                       </option>
-                      {SHS_CLASS_NAMES.map((cls) => (
+                      {schoolClassNames.map((cls) => (
                         <option key={cls} value={cls}>
                           {cls} ({students.filter((s) => s.className === cls).length})
                         </option>
                       ))}
                     </select>
                     <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px] overflow-x-auto">
-                      {(['all', ...SHS_FORMS] as const).map((lvl) => (
+                      {(['all', ...schoolLevels] as const).map((lvl) => (
                         <button
                           key={String(lvl)}
                           type="button"
@@ -2001,7 +2021,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                               }
                               className="px-2 py-1 text-xs border border-slate-300 rounded bg-white"
                             >
-                              {SHS_FORMS.map((lvl) => (
+                              {schoolLevels.map((lvl) => (
                                 <option key={lvl} value={lvl}>
                                   {formatShsForm(lvl)}
                                 </option>
@@ -2121,6 +2141,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               staff={staff}
               activeAcademicYear={portalConfig.activeAcademicYear}
               activeSemester={portalConfig.activeSemester}
+              schoolType={school?.schoolType}
               onUpdateCourseSchedule={onUpdateCourseSchedule}
             />
           )}
@@ -2173,6 +2194,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <StudentIdCardGenerator
               students={students}
               portalConfig={portalConfig}
+              schoolType={school?.schoolType}
               initialStudentId={idCardTargetStudentId}
               onUpdateStudentPhoto={onUpdateStudentPhoto}
               onNotify={(msg) => setFeedback(msg)}
@@ -2190,6 +2212,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 stpRecords={stpRecords}
                 promotions={promotions}
                 portalConfig={portalConfig}
+                schoolType={school?.schoolType}
                 onPromoteStudents={onPromoteStudents}
                 onUpdateAlumniProfile={onUpdateAlumniProfile}
                 onAddAlumniRecord={onAddAlumniRecord}
@@ -2211,7 +2234,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         : 'text-[#4B5B52] hover:text-[#134229]'
                     }`}
                   >
-                    STP Assessment Sheets ({SHS_CLASS_NAMES.length} Classes)
+                    STP Assessment Sheets ({schoolClassNames.length} Classes)
                   </button>
                   <button
                     type="button"
@@ -2271,8 +2294,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-[4px]"
                         />
                       </div>
-                      <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px]">
-                        {(['all', ...SHS_FORMS] as const).map((lvl) => (
+                      <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px] overflow-x-auto max-w-full">
+                        {(['all', ...schoolLevels] as const).map((lvl) => (
                           <button
                             key={String(lvl)}
                             type="button"
@@ -2479,6 +2502,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <CourseMountingPanel
                   courses={courses}
                   portalConfig={portalConfig}
+                  schoolType={school?.schoolType}
                   onToggleCourseMount={onToggleCourseMount}
                   onBulkMountCourses={onBulkMountCourses}
                   onFeedback={(msg) => setFeedback(msg)}
@@ -2539,7 +2563,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           onChange={(e) => setCourseLevel(Number(e.target.value))}
                           className="px-2.5 py-2 text-xs border border-slate-300 rounded-[3px] bg-white"
                         >
-                          {SHS_FORMS.map((lvl) => (
+                          {schoolLevels.map((lvl) => (
                             <option key={lvl} value={lvl}>
                               {formatShsForm(lvl)}
                             </option>
@@ -2595,8 +2619,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       <span className="text-xs font-semibold text-[#334155]">
                         School Course Catalog ({filteredCourses.length})
                       </span>
-                      <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px]">
-                        {(['all', ...SHS_FORMS] as const).map((lvl) => (
+                      <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px] overflow-x-auto max-w-full">
+                        {(['all', ...schoolLevels] as const).map((lvl) => (
                           <button
                             key={String(lvl)}
                             type="button"

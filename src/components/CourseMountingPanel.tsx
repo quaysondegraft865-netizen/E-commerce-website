@@ -11,10 +11,10 @@ import {
 } from 'lucide-react';
 import {
   formatShsForm,
+  getLevelsForSchoolType,
   getSubjectShortCode,
   LEARNING_AREAS,
   normalizeSubjectTitle,
-  SHS_FORMS,
 } from '../data/learningAreas';
 import { Course, PortalConfig } from '../types';
 import { downloadCsv } from '../utils/csvExport';
@@ -22,6 +22,7 @@ import { downloadCsv } from '../utils/csvExport';
 interface CourseMountingPanelProps {
   courses: Course[];
   portalConfig: PortalConfig;
+  schoolType?: string;
   onToggleCourseMount: (
     courseId: string,
     mounted: boolean,
@@ -54,12 +55,16 @@ interface CourseMountingPanelProps {
 export const CourseMountingPanel: React.FC<CourseMountingPanelProps> = ({
   courses,
   portalConfig,
+  schoolType,
   onToggleCourseMount,
   onBulkMountCourses,
   onFeedback,
 }) => {
+  const schoolLevels = useMemo(() => getLevelsForSchoolType(schoolType), [schoolType]);
   // Batch Mount by Learning Area + Form + Semester
-  const [mountForm, setMountForm] = useState<number>(200);
+  const [mountForm, setMountForm] = useState<number>(
+    () => schoolLevels[Math.min(1, schoolLevels.length - 1)] ?? 200
+  );
   const [mountSemester, setMountSemester] = useState<number>(
     portalConfig.activeSemester || 1
   );
@@ -319,7 +324,7 @@ export const CourseMountingPanel: React.FC<CourseMountingPanelProps> = ({
         <div className="bg-white border border-[#DFE6E1] rounded-[4px] p-4">
           <p className="text-[11px] font-medium text-[#56665D]">Form Coverage</p>
           <p className="mt-1 text-xs font-semibold text-[#134229] leading-relaxed">
-            {SHS_FORMS.map(
+            {schoolLevels.map(
               (lvl) =>
                 `${formatShsForm(lvl)}: ${
                   courses.filter((c) => c.level === lvl && c.isMounted !== false).length
@@ -399,7 +404,7 @@ export const CourseMountingPanel: React.FC<CourseMountingPanelProps> = ({
               onChange={(e) => setMountForm(Number(e.target.value))}
               className="w-full px-3 py-2 text-xs border border-slate-300 rounded-[3px] bg-white"
             >
-              {SHS_FORMS.map((lvl) => (
+              {schoolLevels.map((lvl) => (
                 <option key={lvl} value={lvl}>
                   {formatShsForm(lvl)}
                 </option>
@@ -575,7 +580,7 @@ export const CourseMountingPanel: React.FC<CourseMountingPanelProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px]">
-              {(['all', ...SHS_FORMS] as const).map((lvl) => (
+              {(['all', ...schoolLevels] as const).map((lvl) => (
                 <button
                   key={String(lvl)}
                   type="button"

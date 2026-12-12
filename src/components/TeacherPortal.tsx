@@ -35,7 +35,11 @@ import {
   StudentProfile,
 } from '../types';
 import { downloadCsv } from '../utils/csvExport';
-import { formatShsForm, LEARNING_AREAS, SHS_FORMS } from '../data/learningAreas';
+import {
+  formatShsForm,
+  getLevelsForSchoolType,
+  LEARNING_AREAS,
+} from '../data/learningAreas';
 import { DisciplinePanel } from './DisciplinePanel';
 import { LearningAreasMatrix } from './LearningAreasMatrix';
 import { StpAssessmentSheet } from './StpAssessmentSheet';
@@ -992,8 +996,8 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                     <h2 className="font-display font-semibold text-base text-[#1E293B]">
                       Manage Subject Outlines &amp; Syllabi ({formatShsForm(syllabusFormFilter)})
                     </h2>
-                    <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px]">
-                      {SHS_FORMS.map((lvl) => (
+                    <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px] overflow-x-auto max-w-full">
+                      {getLevelsForSchoolType(school?.schoolType).map((lvl) => (
                         <button
                           key={lvl}
                           type="button"

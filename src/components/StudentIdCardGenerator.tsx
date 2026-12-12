@@ -8,7 +8,11 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
-import { formatShsForm, SHS_FORMS } from '../data/learningAreas';
+import {
+  formatShsForm,
+  getLevelsForSchoolType,
+  isBasicSchoolType,
+} from '../data/learningAreas';
 import { STUDENT_PASSPORT_PHOTO } from '../data/seedData';
 import { SHS_CLASS_NAMES } from '../data/shsClassesRoster';
 import { PortalConfig, StudentProfile } from '../types';
@@ -24,6 +28,7 @@ import {
 interface StudentIdCardGeneratorProps {
   students: StudentProfile[];
   portalConfig: PortalConfig;
+  schoolType?: string;
   initialStudentId?: string | null;
   onUpdateStudentPhoto?: (studentId: string, photoUrl: string) => void;
   onNotify?: (message: string) => void;
@@ -32,10 +37,23 @@ interface StudentIdCardGeneratorProps {
 export const StudentIdCardGenerator: React.FC<StudentIdCardGeneratorProps> = ({
   students,
   portalConfig,
+  schoolType,
   initialStudentId,
   onUpdateStudentPhoto,
   onNotify,
 }) => {
+  const schoolLevels = useMemo(() => getLevelsForSchoolType(schoolType), [schoolType]);
+  const classOptions = useMemo(() => {
+    if (isBasicSchoolType(schoolType)) {
+      return Array.from(
+        new Set(students.map((s) => s.className).filter((c): c is string => Boolean(c)))
+      ).sort();
+    }
+    const extra = students
+      .map((s) => s.className)
+      .filter((c): c is string => Boolean(c) && !SHS_CLASS_NAMES.includes(c!));
+    return [...SHS_CLASS_NAMES, ...Array.from(new Set(extra))];
+  }, [students, schoolType]);
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [searchQuery, setSearchQuery] = useState('');
   const [classFilter, setClassFilter] = useState<string>('all');
@@ -276,7 +294,7 @@ export const StudentIdCardGenerator: React.FC<StudentIdCardGeneratorProps> = ({
             className="px-3 py-2 text-xs border border-slate-300 rounded-[4px] bg-white"
           >
             <option value="all">All Classes ({students.length})</option>
-            {SHS_CLASS_NAMES.map((cls) => (
+            {classOptions.map((cls) => (
               <option key={cls} value={cls}>
                 {cls} ({students.filter((s) => s.className === cls).length})
               </option>
@@ -284,7 +302,7 @@ export const StudentIdCardGenerator: React.FC<StudentIdCardGeneratorProps> = ({
           </select>
 
           <div className="flex items-center gap-1 bg-[#F1F5F9] p-1 rounded-[4px] overflow-x-auto">
-            {(['all', ...SHS_FORMS, 'alumni'] as const).map((lvl) => (
+            {(['all', ...schoolLevels, 'alumni'] as const).map((lvl) => (
               <button
                 key={String(lvl)}
                 type="button"

@@ -1314,6 +1314,11 @@ export const SaasConsole: React.FC<SaasConsoleProps> = ({
                   <option value="Mixed SHS/TVET">Mixed SHS/TVET</option>
                   <option value="Boys SHS">Boys SHS</option>
                   <option value="Girls SHS">Girls SHS</option>
+                  <option value="KG - JHS (Basic School)">KG - JHS (Basic School)</option>
+                  <option value="KG - Primary">KG - Primary</option>
+                  <option value="Primary - JHS">Primary - JHS</option>
+                  <option value="Junior High School (JHS)">Junior High School (JHS)</option>
+                  <option value="Kindergarten (KG)">Kindergarten (KG)</option>
                 </select>
               </label>
               <label className="space-y-1">

@@ -463,11 +463,186 @@ export const ALL_LEARNING_AREA_SUBJECTS: string[] = Array.from(
 ).sort();
 
 export const SHS_FORMS = [100, 200, 300] as const;
+export const KG_LEVELS = [1, 2] as const;
+export const PRIMARY_LEVELS = [10, 20, 30, 40, 50, 60] as const;
+export const JHS_LEVELS = [70, 80, 90] as const;
+export const BASIC_LEVELS = [
+  ...KG_LEVELS,
+  ...PRIMARY_LEVELS,
+  ...JHS_LEVELS,
+] as const;
+export const ALL_EDUCATION_LEVELS = [
+  ...BASIC_LEVELS,
+  ...SHS_FORMS,
+] as const;
+
+export const BASIC_SCHOOL_TYPES = [
+  'KG - JHS (Basic School)',
+  'KG - Primary',
+  'Primary - JHS',
+  'Junior High School (JHS)',
+  'Kindergarten (KG)',
+] as const;
+
+export function isBasicSchoolType(schoolType?: string): boolean {
+  if (!schoolType) return false;
+  return (
+    schoolType === 'KG - JHS (Basic School)' ||
+    schoolType === 'KG - Primary' ||
+    schoolType === 'Primary - JHS' ||
+    schoolType === 'Junior High School (JHS)' ||
+    schoolType === 'Kindergarten (KG)'
+  );
+}
+
+export function getLevelsForSchoolType(schoolType?: string): number[] {
+  switch (schoolType) {
+    case 'KG - JHS (Basic School)':
+      return [...BASIC_LEVELS];
+    case 'KG - Primary':
+      return [...KG_LEVELS, ...PRIMARY_LEVELS];
+    case 'Primary - JHS':
+      return [...PRIMARY_LEVELS, ...JHS_LEVELS];
+    case 'Junior High School (JHS)':
+      return [...JHS_LEVELS];
+    case 'Kindergarten (KG)':
+      return [...KG_LEVELS];
+    default:
+      return [...SHS_FORMS];
+  }
+}
+
+export function getGraduationLevelForSchoolType(schoolType?: string): number {
+  const levels = getLevelsForSchoolType(schoolType);
+  return levels[levels.length - 1] ?? 300;
+}
+
+export function getStageLabel(level: number): 'KG' | 'Primary' | 'JHS' | 'SHS' {
+  if (level <= 2) return 'KG';
+  if (level <= 60) return 'Primary';
+  if (level <= 90) return 'JHS';
+  return 'SHS';
+}
+
+export function getNextLevel(level: number, schoolType?: string): number | null {
+  const levels = getLevelsForSchoolType(schoolType);
+  const idx = levels.indexOf(level);
+  if (idx !== -1) {
+    return idx < levels.length - 1 ? levels[idx + 1] : null;
+  }
+  const allIdx = (ALL_EDUCATION_LEVELS as readonly number[]).indexOf(level);
+  if (allIdx !== -1 && allIdx < ALL_EDUCATION_LEVELS.length - 1) {
+    const next = ALL_EDUCATION_LEVELS[allIdx + 1];
+    return levels.includes(next) ? next : null;
+  }
+  return null;
+}
+
+export function getPrevLevel(level: number, schoolType?: string): number {
+  const levels = getLevelsForSchoolType(schoolType);
+  const idx = levels.indexOf(level);
+  if (idx > 0) return levels[idx - 1];
+  if (idx === 0) return levels[0];
+  const allIdx = (ALL_EDUCATION_LEVELS as readonly number[]).indexOf(level);
+  if (allIdx > 0) return ALL_EDUCATION_LEVELS[allIdx - 1];
+  return level;
+}
 
 export function formatShsForm(level: number): string {
+  if (level === 1) return 'KG 1';
+  if (level === 2) return 'KG 2';
+  if (level === 10) return 'Basic 1';
+  if (level === 20) return 'Basic 2';
+  if (level === 30) return 'Basic 3';
+  if (level === 40) return 'Basic 4';
+  if (level === 50) return 'Basic 5';
+  if (level === 60) return 'Basic 6';
+  if (level === 70) return 'JHS 1';
+  if (level === 80) return 'JHS 2';
+  if (level === 90) return 'JHS 3';
   if (level <= 100) return 'Form 1';
   if (level <= 200) return 'Form 2';
   return 'Form 3';
+}
+
+export function formatLevelShort(level: number): string {
+  if (level === 1) return 'KG1';
+  if (level === 2) return 'KG2';
+  if (level === 10) return 'B1';
+  if (level === 20) return 'B2';
+  if (level === 30) return 'B3';
+  if (level === 40) return 'B4';
+  if (level === 50) return 'B5';
+  if (level === 60) return 'B6';
+  if (level === 70) return 'JHS1';
+  if (level === 80) return 'JHS2';
+  if (level === 90) return 'JHS3';
+  if (level <= 100) return 'SHS1';
+  if (level <= 200) return 'SHS2';
+  return 'SHS3';
+}
+
+export function getTermLabel(schoolType?: string): 'Term' | 'Semester' {
+  return isBasicSchoolType(schoolType) ? 'Term' : 'Semester';
+}
+
+export const KG_CURRICULUM_SUBJECTS: string[] = [
+  'Language & Literacy',
+  'Numeracy',
+  'Our World & Our People',
+  'Creative Arts',
+  'Physical Development',
+];
+
+export const LOWER_PRIMARY_SUBJECTS: string[] = [
+  'English Language',
+  'Mathematics',
+  'Science',
+  'Ghanaian Language',
+  'Our World & Our People',
+  'History',
+  'Creative Arts',
+  'Religious & Moral Education',
+  'Physical Education',
+];
+
+export const UPPER_PRIMARY_SUBJECTS: string[] = [
+  'English Language',
+  'Mathematics',
+  'Science',
+  'Ghanaian Language',
+  'Computing',
+  'Our World & Our People',
+  'History',
+  'Creative Arts',
+  'Religious & Moral Education',
+  'French',
+  'Physical Education',
+];
+
+export const JHS_SUBJECTS: string[] = [
+  'English Language',
+  'Mathematics',
+  'Integrated Science',
+  'Social Studies',
+  'Ghanaian Language',
+  'Computing',
+  'Career Technology',
+  'Creative Arts & Design',
+  'Religious & Moral Education',
+  'French',
+  'Physical & Health Education',
+];
+
+export function getSubjectsForBasicLevel(level: number): string[] {
+  if (level <= 2) return KG_CURRICULUM_SUBJECTS;
+  if (level <= 30) return LOWER_PRIMARY_SUBJECTS;
+  if (level <= 60) return UPPER_PRIMARY_SUBJECTS;
+  return JHS_SUBJECTS;
+}
+
+export function getBasicClassNamesForLevels(levels: number[]): string[] {
+  return levels.map((lvl) => `${formatShsForm(lvl).toUpperCase()} A`);
 }
 
 export function getLearningAreaForClass(
