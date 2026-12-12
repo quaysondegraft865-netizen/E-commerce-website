@@ -1,0 +1,6 @@
+{
+  "name": "TTU Academic Records & School Management System",
+  "description": "Takoradi Technical University student, lecturer, and administration portal for course registration, provisional transcripts, fee statements, and industrial liaison.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
